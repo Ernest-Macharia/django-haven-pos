@@ -1,0 +1,71 @@
+import os
+from pathlib import Path
+from django.core.exceptions import ImproperlyConfigured
+from urllib.parse import unquote, urlparse
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'dev-only-change-this-before-deploying')
+if not DEBUG and SECRET_KEY == 'dev-only-change-this-before-deploying':
+    raise ImproperlyConfigured('Set DJANGO_SECRET_KEY before running with DJANGO_DEBUG=0.')
+ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
+ROOT_URLCONF = 'backend.urls'
+WSGI_APPLICATION = 'backend.wsgi.application'
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+INSTALLED_APPS = [
+    'django.contrib.admin', 'django.contrib.auth', 'django.contrib.contenttypes',
+    'django.contrib.sessions', 'django.contrib.messages', 'django.contrib.staticfiles',
+    'rest_framework', 'pos.apps.PosConfig',
+]
+MIDDLEWARE = [
+    'django.middleware.security.SecurityMiddleware',
+    'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.common.CommonMiddleware',
+    'django.middleware.csrf.CsrfViewMiddleware',
+    'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django.contrib.messages.middleware.MessageMiddleware',
+    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+]
+TEMPLATES = [{
+    'BACKEND': 'django.template.backends.django.DjangoTemplates',
+    'DIRS': [], 'APP_DIRS': True,
+    'OPTIONS': {'context_processors': [
+        'django.template.context_processors.debug', 'django.template.context_processors.request',
+        'django.contrib.auth.context_processors.auth', 'django.contrib.messages.context_processors.messages',
+    ]},
+}]
+
+if os.environ.get('DATABASE_URL'):
+    database_url = urlparse(os.environ['DATABASE_URL'])
+    database_host = database_url.hostname or ''
+    default_sslmode = 'prefer' if database_host in ('localhost', '127.0.0.1') else 'require'
+    DATABASES = {'default': {
+        'ENGINE': 'django.db.backends.postgresql', 'NAME': unquote(database_url.path.lstrip('/')),
+        'USER': unquote(database_url.username or ''), 'PASSWORD': unquote(database_url.password or ''),
+        'HOST': database_host, 'PORT': database_url.port or 5432,
+        'CONN_MAX_AGE': 60,
+        'OPTIONS': {'sslmode': os.environ.get('DB_SSLMODE', default_sslmode)},
+    }}
+else:
+    sqlite_path = Path(os.environ.get('DJANGO_SQLITE_PATH', BASE_DIR / 'data' / 'django.sqlite3'))
+    sqlite_path.parent.mkdir(parents=True, exist_ok=True)
+    DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': sqlite_path}}
+
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': ['rest_framework.authentication.SessionAuthentication'],
+    'DEFAULT_PERMISSION_CLASSES': ['pos.permissions.IsHotelStaff'],
+}
+LANGUAGE_CODE = 'en-us'
+TIME_ZONE = 'Africa/Nairobi'
+USE_I18N = True
+USE_TZ = True
+STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+LOGIN_URL = '/admin/login/'
+SESSION_COOKIE_HTTPONLY = True
+CSRF_COOKIE_HTTPONLY = False
+CSRF_TRUSTED_ORIGINS = os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173').split(',')
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
