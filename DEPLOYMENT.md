@@ -4,22 +4,28 @@ This project is configured to run as one Django web service. Django serves the b
 
 ## Render setup
 
-1. Create a **paid** Render PostgreSQL database and a **paid** Render web service connected to this private GitHub repository. Do not use Render's free database for live sales: free databases expire and have no backups. Choose plans and backup retention in Render after reviewing current prices.
-2. Use these commands for the web service:
+The repository includes `render.yaml`. In Render, create a Blueprint from the private GitHub repository and review its resource and billing summary before applying it. It requests a paid web service and paid PostgreSQL in Singapore, and generates the Django secret on Render. Current list prices for those minimum plans are $7/month for web compute and $6/month for PostgreSQL compute, before any applicable database storage charges or taxes. Confirm the live total in Render before applying.
+
+Do not use Render's free database for live sales: free databases expire and have no backups. Paid PostgreSQL has point-in-time recovery, with the recovery window set by the Render workspace plan. Export logical backups periodically and retain copies outside Render.
+
+If configuring a service manually, use these commands:
 
    - Build: `npm ci && npm run build && pip install -r requirements.txt && python manage.py collectstatic --noinput`
-   - Start: `python server/app.py`
+   - Pre-deploy: `python manage.py migrate --noinput`
+   - Start: `gunicorn backend.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120`
 
-   The start script applies migrations and starts Gunicorn. Keep the database and service in the same Render region.
-3. Add environment variables to the web service:
+   Keep the database and service in the same Render region.
+2. The Blueprint sets `DJANGO_DEBUG=0`, generates `DJANGO_SECRET_KEY`, and connects `DATABASE_URL` over Render's internal network. Render's hostname is used for allowed hosts and CSRF automatically.
+3. Wait for a successful deploy, open `/api/health`, then register the first hotel and administrator. Create staff accounts from the administrator account. Do not copy the local SQLite database into production.
+4. Set and test database backups before accepting sales. Export a backup from Render or use `pg_dump` to storage outside the database service; restore it into a separate database and verify that sales, users, products, and stock movements are present.
+
+For a manual environment setup, add:
 
    - `DATABASE_URL`: Render's **internal** PostgreSQL URL.
    - `DJANGO_DEBUG`: `0`.
    - `DJANGO_SECRET_KEY`: a long, unique random secret, stored only in Render's environment settings.
    - `DJANGO_ALLOWED_HOSTS`: the deployed hostname, without `https://` (for example, `django-haven-pos.onrender.com`).
    - `DJANGO_CSRF_TRUSTED_ORIGINS`: the deployed HTTPS origin (for example, `https://django-haven-pos.onrender.com`).
-4. Wait for a successful deploy, open `/api/health`, then register the first hotel and administrator. Create staff accounts from the administrator account. Do not copy the local SQLite database into production.
-5. Set and test database backups before accepting sales. Schedule a `pg_dump` to storage outside the database service, or enable a managed backup plan; then restore it into a separate database and verify that sales, users, products, and stock movements are present.
 
 ## Release checks
 
