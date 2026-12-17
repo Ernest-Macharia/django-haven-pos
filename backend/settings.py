@@ -79,9 +79,14 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_DIRS = [BASE_DIR / 'dist'] if (BASE_DIR / 'dist').is_dir() else []
+staticfiles_backend = (
+    'whitenoise.storage.CompressedManifestStaticFilesStorage'
+    if find_spec('whitenoise')
+    else 'django.contrib.staticfiles.storage.StaticFilesStorage'
+)
 STORAGES = {
     'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
-    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+    'staticfiles': {'BACKEND': staticfiles_backend},
 }
 LOGIN_URL = '/admin/login/'
 SESSION_COOKIE_HTTPONLY = True
