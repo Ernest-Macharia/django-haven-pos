@@ -51,7 +51,7 @@ const drinkPhotoOptions = [
 ];
 const menuPhotoSlugs = new Set([...foodPhotoOptions, ...drinkPhotoOptions].map((photo) => photo.value));
 const legacyDrinkPhotoSlugs = new Set(['mango-smoothie', 'orange-juice', 'passion-juice', 'pineapple-juice', 'watermelon-juice', 'lemonade', 'coconut-water', 'cappuccino', 'chai', 'strawberry-milkshake', 'cola', 'bottled-water', 'fruit-mocktail', 'avocado-shake', 'hot-chocolate']);
-const productPhotoPath = (slug) => slug ? menuPhotoSlugs.has(slug) ? `/images/kenyan-menu/${slug}.jpg` : `/images/${legacyDrinkPhotoSlugs.has(slug) ? 'kenyan-drinks' : 'kenyan-food'}/${slug}.jpg` : '';
+const productPhotoPath = (slug) => slug ? `${import.meta.env.DEV ? '' : '/static'}/images/${menuPhotoSlugs.has(slug) ? 'kenyan-menu' : legacyDrinkPhotoSlugs.has(slug) ? 'kenyan-drinks' : 'kenyan-food'}/${slug}.jpg` : '';
 const productPhoto = (product) => {
   if (product.photo) return productPhotoPath(product.photo);
   const name = product.name.toLowerCase();

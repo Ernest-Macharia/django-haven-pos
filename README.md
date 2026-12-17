@@ -35,6 +35,8 @@ npm run dev
 
 For local SQLite, stop the app before copying `data/django.sqlite3` to a separate, access-controlled backup location. Restore by stopping the app, preserving a copy of the current database, replacing `data/django.sqlite3` with the backup, and starting the app again. For PostgreSQL, use `pg_dump` and `pg_restore` against the configured database. Store backups off the register device and periodically verify a restore on a separate database before relying on them.
 
+See [DEPLOYMENT.md](DEPLOYMENT.md) for the production Render setup, required environment variables, and release checks.
+
 ## Before live use
 
 Replace the demo catalog, confirm the hotel's applicable tax treatment and business details with its accountant, create individual staff accounts, and verify checkout and receipt printing on the actual counter computer and printer. Browser printing is implemented for 80 mm thermal paper; printer selection and paper feed still need a device check. This receipt workflow is not connected to eTIMS, a payment gateway, or a cash drawer.

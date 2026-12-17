@@ -17,5 +17,7 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'backend.settings')
 
 if __name__ == '__main__':
     subprocess.run([sys.executable, 'manage.py', 'migrate', '--noinput'], check=True)
-    port = os.environ.get('PORT', '8000')
-    subprocess.run([sys.executable, 'manage.py', 'runserver', f'0.0.0.0:{port}'], check=True)
+    if os.environ.get('DJANGO_DEBUG', '1') == '1':
+        port = os.environ.get('PORT', '8000')
+        os.execv(sys.executable, [sys.executable, 'manage.py', 'runserver', f'0.0.0.0:{port}'])
+    os.execvp('gunicorn', ['gunicorn', 'backend.wsgi:application', '--bind', f"0.0.0.0:{os.environ.get('PORT', '8000')}", '--workers', os.environ.get('WEB_CONCURRENCY', '2'), '--timeout', '120'])
