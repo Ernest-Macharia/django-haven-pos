@@ -4,15 +4,16 @@ This project is configured to run as one Django web service. Django serves the b
 
 ## Render setup
 
-The repository includes `render.yaml`. In Render, create a Blueprint from the private GitHub repository and review its resource and billing summary before applying it. It requests a paid web service and paid PostgreSQL in Singapore, and generates the Django secret on Render. Current list prices for those minimum plans are $7/month for web compute and $6/month for PostgreSQL compute, before any applicable database storage charges or taxes. Confirm the live total in Render before applying.
+The repository includes `render.yaml`, currently set to Render's free web and PostgreSQL plans for trial use. In Render, create a Blueprint from the private GitHub repository and review the resource summary before applying it. It generates the Django secret on Render and connects the service to PostgreSQL in Singapore.
 
-Do not use Render's free database for live sales: free databases expire and have no backups. Paid PostgreSQL has point-in-time recovery, with the recovery window set by the Render workspace plan. Export logical backups periodically and retain copies outside Render.
+**Use this free deployment for testing only. Do not rely on it for live sales or stock records.** The free web service sleeps after 15 minutes idle and can take about a minute to wake. Its local files disappear on restart. The free PostgreSQL database is limited to 1 GB, expires 30 days after creation, has no backups, and is deleted after a 14-day post-expiration grace period if it is not upgraded. Export anything you need to keep before upgrading. [Render free-tier limits](https://render.com/docs/free)
+
+Before live use, upgrade both the web service and database to paid plans, then configure and verify backups. Paid PostgreSQL supports point-in-time recovery; its recovery window depends on the Render workspace plan. Also keep downloadable database exports outside Render.
 
 If configuring a service manually, use these commands:
 
    - Build: `npm ci && npm run build && pip install -r requirements.txt && python manage.py collectstatic --noinput`
-   - Pre-deploy: `python manage.py migrate --noinput`
-   - Start: `gunicorn backend.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120`
+   - Start: `python manage.py migrate --noinput && gunicorn backend.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120`
 
    Keep the database and service in the same Render region.
 2. The Blueprint sets `DJANGO_DEBUG=0`, generates `DJANGO_SECRET_KEY`, and connects `DATABASE_URL` over Render's internal network. Render's hostname is used for allowed hosts and CSRF automatically.

@@ -3,10 +3,9 @@ services:
     name: django-haven-pos
     runtime: python
     region: singapore
-    plan: 0.5c-512mb
+    plan: free
     buildCommand: npm ci && npm run build && pip install -r requirements.txt && python manage.py collectstatic --noinput
-    preDeployCommand: python manage.py migrate --noinput
-    startCommand: gunicorn backend.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    startCommand: python manage.py migrate --noinput && gunicorn backend.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120
     healthCheckPath: /api/health
     autoDeployTrigger: commit
     envVars:
@@ -26,5 +25,6 @@ databases:
     databaseName: haven_pos
     user: haven_pos
     region: singapore
-    plan: 0.1c-256mb
+    plan: free
+    diskSizeGB: 1
     postgresMajorVersion: "17"
