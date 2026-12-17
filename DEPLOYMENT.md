@@ -34,3 +34,13 @@ For a manual environment setup, add:
 - After deploying, test a small sale, receipt reprint, manager-only adjustment/refund, and a cashier-denied action using test accounts before loading real inventory.
 - On the counter computer, print to the target 80 mm printer. Confirm destination selection, paper width, margins, item wrapping, totals, and paper feed. Browser print preview is not proof of hardware compatibility.
 - Keep a current export and document a restore procedure. A small order database still contains financial and staff records that need protection and recovery.
+
+## Create a platform superuser on Render
+
+The hotel registration flow creates a hotel Administrator, not a Django superuser. To see every registered hotel in `/admin/`, use a separate platform superuser. The Render start command runs `bootstrap_platform_superuser` after migrations. It does nothing unless temporary bootstrap values are present, and it never changes an existing account.
+
+1. In Render, open the `django-haven-pos` web service and go to **Environment**.
+2. Add `PLATFORM_SUPERUSER_USERNAME`, optional `PLATFORM_SUPERUSER_EMAIL`, and `PLATFORM_SUPERUSER_PASSWORD`. Use a unique username and a strong password of at least 16 characters. Enter values only in Render's environment form; do not put them in Git or send them in chat.
+3. Save changes. Render restarts the service. In **Logs**, confirm `Created platform superuser` appears and the service returns to **Live**.
+4. Remove all `PLATFORM_SUPERUSER_*` variables from the service environment and save again. This restarts the service and removes the temporary password from its environment.
+5. Sign in at `/admin/` with the newly created platform account. Its **Hotels** section can list all tenants. Keep this account for platform administration; hotel staff should continue using their own hotel Administrator accounts.

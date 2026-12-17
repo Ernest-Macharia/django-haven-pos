@@ -1,6 +1,9 @@
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.test import TestCase
 from rest_framework.test import APIClient
+from io import StringIO
+from unittest.mock import patch
 
 from .models import Hotel, HotelSettings, Product, RegisterShift, Sale, SaleLine, StaffProfile, StockMovement
 
@@ -117,3 +120,24 @@ class HotelPosFlowTests(TestCase):
         self.assertEqual(self.client.post('/api/staff', {'name': 'Another User', 'username': 'another', 'password': 'a-strong-password', 'role': 'Cashier'}, format='json').status_code, 403)
         bootstrap = self.client.get('/api/bootstrap')
         self.assertEqual(bootstrap.data['team'], [])
+
+    def test_platform_superuser_bootstrap_is_idempotent_and_does_not_reset_password(self):
+        values = {
+            'PLATFORM_SUPERUSER_USERNAME': 'platform-owner',
+            'PLATFORM_SUPERUSER_EMAIL': 'platform@example.com',
+            'PLATFORM_SUPERUSER_PASSWORD': 'long-unique-platform-password-2030',
+        }
+        with patch.dict('os.environ', values):
+            call_command('bootstrap_platform_superuser', stdout=StringIO())
+
+        platform_user = get_user_model().objects.get(username='platform-owner')
+        self.assertTrue(platform_user.is_superuser)
+        self.assertTrue(platform_user.is_staff)
+        original_password = values['PLATFORM_SUPERUSER_PASSWORD']
+
+        values['PLATFORM_SUPERUSER_PASSWORD'] = 'another-long-unique-password-2030'
+        with patch.dict('os.environ', values):
+            call_command('bootstrap_platform_superuser', stdout=StringIO())
+
+        platform_user.refresh_from_db()
+        self.assertTrue(platform_user.check_password(original_password))
