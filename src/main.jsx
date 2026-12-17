@@ -111,7 +111,11 @@ const apiRequest = async (path, method = 'GET', payload) => {
   const response = await fetch(path, { method, credentials: 'same-origin', cache: 'no-store', headers, body: payload ? JSON.stringify(payload) : undefined });
   let data;
   try { data = await response.json(); }
-  catch { throw new Error(response.ok ? 'The server returned an unreadable response.' : 'The server could not complete that request. Restart the app to apply pending database migrations, then try again.'); }
+  catch {
+    if (response.status >= 500) throw new Error(`Server error (${response.status}). Check the Django Haven POS service logs in Render.`);
+    if (response.status === 403) throw new Error('This request was blocked. Refresh the page and sign in again.');
+    throw new Error(`The server returned an unexpected response (HTTP ${response.status}).`);
+  }
   if (!response.ok) throw new Error(data.error || 'The server could not complete that request.');
   return data;
 };
