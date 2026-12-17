@@ -50,6 +50,17 @@ class HotelPosFlowTests(TestCase):
         response = self.client.get('/api/products/list')
         self.assertNotIn(added.pk, [item['id'] for item in response.data['products']])
 
+    def test_administrator_can_add_product_through_catalog_api(self):
+        response = self.client.post('/api/products', {
+            'name': 'Ugali', 'category': 'Food', 'price': 50, 'stock': 20,
+            'desc': 'Hotel item', 'icon': '🍽️', 'color': 'peach', 'photo': 'ugali',
+            'taxRate': None,
+        }, format='json')
+
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data['product']['name'], 'Ugali')
+        self.assertEqual(response.data['product']['photo'], 'ugali')
+
     def test_stock_adjustment_requires_reason_and_records_staff(self):
         invalid = self.client.patch(f'/api/products/{self.product.pk}/stock', {'delta': 1}, format='json')
         self.assertEqual(invalid.status_code, 400)
