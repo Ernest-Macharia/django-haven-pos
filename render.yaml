@@ -26,5 +26,4 @@ databases:
     user: haven_pos
     region: singapore
     plan: free
-    diskSizeGB: 1
     postgresMajorVersion: "17"
